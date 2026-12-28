@@ -26,15 +26,121 @@ inputs:
         required: false
         default: '.nowline/'
     format:
-        description: 'svg or png'
+        description: 'Output format. File mode: svg, png, pdf, pptx, xlsx, msproj, html, mermaid, json or nowline. Markdown mode: svg or png (each block is embedded as an image). Leave empty to infer it from the output path extension (.svg, .png, .pdf, .pptx, .xlsx, .html, .md, .json, .nowline) in file mode, then svg.'
         required: false
-        default: 'svg'
+        default: ''
+    config:
+        description: 'Path to a config file, relative to the repo root (--config). A missing file fails the run. Leave empty to find .config/nowline/config.yaml or .config/nowline.yaml at the repo root and pass it to every render; when neither exists, nothing is passed.'
+        required: false
+        default: ''
     theme:
-        description: 'light, dark, or grayscale (greyscale is accepted as an alias)'
+        description: "light, dark, or grayscale (greyscale is accepted as an alias). Leave empty to follow the config file's theme (see config), then the CLI's own default, light. The flag is passed only when this is set, so a set value overrides the config file."
         required: false
-        default: 'light'
+        default: ''
     non-working:
         description: "hide or show: how a business calendar's non-working days appear. Leave empty to follow the roadmap's own `default roadmap non-working:` key (then hide). Needs a CLI that supports --non-working; the flag is passed only when this is set."
+        required: false
+        default: ''
+    now:
+        description: "Date for the now-line: `-` hides it, a date pins it (YYYY-MM-DD, or a full ISO 8601 instant like 2026-01-15T09:00:00Z). Leave empty to draw today, which changes the image every day. Use `-` or a fixed date for images you commit, so an unchanged roadmap renders byte-identical output."
+        required: false
+        default: ''
+    from:
+        description: "Start a drawn render at a date (--from), YYYY-MM-DD, inclusive: the first day drawn. The axis starts there, a bar that began earlier is cut off, and anything that ended earlier is left out. Not the MS Project start date (`start`). svg, png, pdf, pptx and html only; any other format fails the run. `-` clears the config file's `from:`. Leave empty to draw from the roadmap's own start, or follow the config file."
+        required: false
+        default: ''
+    until:
+        description: "Stop a drawn render at a date (--until), YYYY-MM-DD, inclusive: the axis ends there, a bar that runs past it is cut off, and anything that starts later is left out. svg, png, pdf, pptx and html only; any other format fails the run. `-` clears the config file's `until:`. Leave empty to draw the whole roadmap, or follow the config file."
+        required: false
+        default: ''
+    split:
+        description: "Cut a pdf or pptx render into pieces in one file (--split): comma-separated dates, YYYY-MM-DD, each the first day of a new piece, so `2027-05-01,2027-09-01` makes the pieces up to April 30, May 1 to August 31, and September 1 on. Each piece starts a new page or slide, at one shared scale; `from` and `until` bound the whole set. Needs a fixed `page-size`, not `content`. pdf and pptx only; any other format fails the run. `-` clears the config file's `split:`. Leave empty for one piece, or follow the config file."
+        required: false
+        default: ''
+    page-break:
+        description: "Start a new page or slide at each of these swimlanes of a pdf or pptx render (--page-break): comma-separated swimlane ids, so `docs,support` puts each of those lanes at the top of a page. Everything else packs as usual; a lane inside an isolated include counts by its own id, and the first lane on the roadmap is allowed and changes nothing. A pdf needs `pages: auto`, and a fixed `page-size`, not `content`. An id the roadmap does not have fails the run, listing the swimlane ids. pdf and pptx only; any other format fails the run. `-` clears the config file's `page-break:`. Leave empty to break only where the text needs it, or follow the config file."
+    background:
+        description: "theme or none (--background): the canvas background. theme paints the theme's page color; none leaves it out, so svg and png come out transparent and a pptx slide writes no background of its own, and a deck's own shows through. svg, png and pptx only; `none` with any other format fails the run. Leave empty to follow the config file's `background:` (not read for the other formats), then theme. Needs a CLI that supports --background; the flag is passed only when this is set."
+        required: false
+        default: ''
+    width:
+        description: "Maximum canvas width in pixels, an integer of at least 320 (--width). Leave empty to fit the content."
+        required: false
+        default: ''
+    scale:
+        description: 'PNG pixel-density multiplier (--scale; PNG only). Leave empty for the CLI default, 1.'
+        required: false
+        default: ''
+    locale:
+        description: "BCP-47 locale for the drawing (--locale), used only when the roadmap declares no `nowline v1 locale:` of its own. Leave empty to follow the runner's LANG, then en-US."
+        required: false
+        default: ''
+    timezone:
+        description: 'Zone for the "today" the now-line defaults to (--timezone): an IANA name, UTC, or an offset like +02:00. Ignored when `now` is set. Leave empty for the runner zone (UTC on GitHub-hosted runners).'
+        required: false
+        default: ''
+    no-links:
+        description: "true to omit link icons from the diagram (--no-links). Leave empty or false to keep them."
+        required: false
+        default: ''
+    strict:
+        description: 'true to fail a render on asset and sanitizer warnings (--strict).'
+        required: false
+        default: ''
+    no-includes:
+        description: "true to read no includes, so every `include` is an error (--no-includes). For untrusted source. Can't be combined with include-root."
+        required: false
+        default: ''
+    use-system-fonts:
+        description: "true to let PNG use the runner's installed fonts (--use-system-fonts). Output then depends on the runner image."
+        required: false
+        default: ''
+    headless:
+        description: 'true to force the bundled DejaVu fonts, ignoring system fonts, NOWLINE_FONT_* and the config fonts (--headless). Byte-stable across runners.'
+        required: false
+        default: ''
+    asset-root:
+        description: "Directory logo and image assets may be read from (--asset-root), relative to the repo root. Leave empty for the CLI default: the roadmap's own folder, or in markdown mode the markdown file's folder, so a logo above that folder needs this."
+        required: false
+        default: ''
+    include-root:
+        description: 'Read includes only from inside this directory (--include-root), relative to the repo root. File mode only: markdown blocks read no includes, and markdown mode refuses this input.'
+        required: false
+        default: ''
+    font-sans:
+        description: 'Sans font for PNG (--font-sans): a TTF/OTF path relative to the repo root, or an alias such as dejavu.'
+        required: false
+        default: ''
+    font-mono:
+        description: 'Mono font for PNG (--font-mono): a TTF/OTF path relative to the repo root, or an alias.'
+        required: false
+        default: ''
+    page-size:
+        description: "Page or slide size (--page-size; pdf and pptx only): a PDF paper name such as letter or a4, or a PowerPoint slide size such as 16:9. Leave empty for the format's default; the config file's `pdf:` or `pptx:` block applies when empty."
+        required: false
+        default: ''
+    orientation:
+        description: "portrait, landscape or auto (--orientation; pdf only). Leave empty to follow the config file's `pdf:` block, then the CLI default."
+        required: false
+        default: ''
+    margin:
+        description: "Page margin (--margin; pdf and pptx only): one to four lengths in points, or a named PowerPoint margin. Leave empty to follow the config file's `pdf:` or `pptx:` block, then the CLI default."
+        required: false
+        default: ''
+    pages:
+        description: "1 or auto (--pages; pdf only): 1 fits the roadmap on one page, auto splits across pages. Leave empty to follow the config file's `pdf:` block, then the CLI default."
+        required: false
+        default: ''
+    min-text-size:
+        description: "Text-size floor in points, 1 to 24 (--min-text-size; pdf with `pages: auto`, and pptx): the smallest regular text the export prints before it splits across pages or slides. Leave empty to follow the config file's `pdf:` or `pptx:` block, then the CLI default (6 pt for pdf, 8 pt for pptx)."
+        required: false
+        default: ''
+    start:
+        description: "MS Project start date (--start; MS Project output only), YYYY-MM-DD. Not the first day a drawn render shows: that is `from`. Leave empty for the CLI default."
+        required: false
+        default: ''
+    args:
+        description: "Extra arguments appended to every `nowline` render call, for CLI options this action has no input for (e.g. `--verbose`). Split on whitespace; single or double quotes group a value with spaces; nothing is expanded. Appended last, so a repeated flag here overrides the action's own."
         required: false
         default: ''
     cli-version:
@@ -47,7 +153,9 @@ outputs:
     failed:
         description: 'Number of diagrams that failed to render'
     changed-files:
-        description: 'Newline-separated list of files written or modified by the action. Pair with stefanzweifel/git-auto-commit-action or peter-evans/create-pull-request to commit the result.'
+        description: 'Newline-separated list of files whose content the action changed, including files it created. A diagram that renders byte-identical to the file on disk is left untouched and not listed. Pair with stefanzweifel/git-auto-commit-action or peter-evans/create-pull-request to commit the result.'
+    changed:
+        description: "'true' if any file changed (changed-files is non-empty), else 'false'. Gate follow-up steps on this."
 
 runs:
     using: 'node24'
